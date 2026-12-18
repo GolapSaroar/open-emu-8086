@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Open8086 — Free 8086 Microprocessor Emulator &amp; IDE</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap"
+    rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <!-- Custom IDE & Syntax Highlight Styles -->
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+
+<body class="bg-slate-950 text-slate-100 font-sans min-h-screen flex flex-col selection:bg-indigo-500/30">
+
+  <!-- ==================== TOP HEADER & TOOLBAR ==================== -->
+  <header class="bg-slate-900/95 border-b border-slate-800 sticky top-0 z-30 backdrop-blur-md">
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+
+      <!-- Brand & Custom 8086 IC Logo -->
+      <div class="flex items-center gap-3.5 flex-wrap">
+        <div class="flex items-center gap-3">
+          <!-- Custom 8086 Microprocessor IC SVG Emblem -->
+          <div
+            class="relative w-11 h-11 rounded-xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 border border-indigo-500/40 flex items-center justify-center shadow-lg shadow-indigo-500/15 shrink-0 group">
+            <svg class="w-8 h-8 text-cyan-400 group-hover:scale-105 transition-transform" viewBox="0 0 40 40"
+              fill="none" xmlns="http://www.w3.org/2000/svg">
+              <!-- IC Pins Left & Right -->
+              <g stroke="#64748b" stroke-width="1.8" stroke-linecap="round">
+                <line x1="4" y1="11" x2="8" y2="11" />
+                <line x1="4" y1="16" x2="8" y2="16" />
+                <line x1="4" y1="21" x2="8" y2="21" />
+                <line x1="4" y1="26" x2="8" y2="26" />
+                <line x1="4" y1="31" x2="8" y2="31" />
+                <line x1="32" y1="11" x2="36" y2="11" />
+                <line x1="32" y1="16" x2="36" y2="16" />
+                <line x1="32" y1="21" x2="36" y2="21" />
+                <line x1="32" y1="26" x2="36" y2="26" />
+                <line x1="32" y1="31" x2="36" y2="31" />
+              </g>
+              <!-- IC Package Body -->
+              <rect x="8.5" y="6.5" width="23" height="29" rx="3" fill="#0f172a" stroke="url(#chipGrad)"
+                stroke-width="1.6" />
+              <!-- Pin 1 Notch -->
+              <path d="M17.5 6.5a2.5 2.5 0 0 0 5 0" stroke="#38bdf8" stroke-width="1.4" />
+              <!-- Inner Silicon Die -->
+              <rect x="11.5" y="11" width="17" height="20" rx="1.5" fill="#1e1b4b" fill-opacity="0.7" stroke="#6366f1"
+                stroke-width="0.9" stroke-dasharray="2 1.5" />
+              <text x="20" y="20" text-anchor="middle" fill="#e2e8f0" font-family="JetBrains Mono, monospace"
+                font-weight="700" font-size="6.4">8086</text>
+              <text x="20" y="27" text-anchor="middle" fill="#38bdf8" font-family="JetBrains Mono, monospace"
+                font-weight="600" font-size="4.4">CPU</text>
+              <defs>
+                <linearGradient id="chipGrad" x1="8" y1="6" x2="32" y2="36" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#818cf8" />
+                  <stop offset="1" stop-color="#22d3ee" />
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
+
+          <!-- Title -->
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="text-base sm:text-[17px] font-bold tracking-tight text-white leading-none">
+                Open<span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-cyan-300">8086</span>
+              </h1>
+              <span
+                class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                Free EMU8086 Alternative
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Editable Filename + Unsaved Dot -->
+        <div class="hidden xl:flex items-center bg-slate-950 border border-slate-700/80 rounded-lg px-2.5 py-1 gap-1.5">
+          <span id="dirtyDot" title="Unsaved changes" class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
+          <span class="text-xs text-slate-500">File:</span>
+          <input id="fileNameInput" type="text" value="program.asm"
+            class="bg-transparent text-xs font-mono text-slate-200 focus:outline-none w-32" />
+        </div>
+      </div>
+
+      <!-- File Actions & Examples -->
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <button id="btnNew" title="Create New Blank File"
+          class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
+          New
+        </button>
+
+        <button id="btnOpen" title="Open .asm file from computer"
+          class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
+          Open .asm
+        </button>
+        <input id="fileOpenInput" type="file" accept=".asm,.txt,.s" class="hidden" />
+
+        <button id="btnSave" title="Save to current file (Ctrl+S)"
+          class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-indigo-600/25 hover:bg-indigo-600/40 text-indigo-300 border border-indigo-500/40 transition cursor-pointer">
+          Save
+        </button>
+
+        <button id="btnSaveAs" title="Choose folder and save as... (Ctrl+Shift+S)"
+          class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
+          Save As
+        </button>
+
+        <select id="exampleSelect"
+          class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 focus:outline-none focus:border-indigo-500 cursor-pointer">
+          <option value="">Load Example...</option>
+          <option value="hello">1. Hello World (INT 21h)</option>
+          <option value="sum">2. Sum 1 to 10 (LOOP &amp; Flags)</option>
+          <option value="input">3. Keyboard Input &amp; Echo</option>
+          <option value="stack">4. Stack PUSH/POP &amp; CALL/RET</option>
+          <option value="array">5. Array Max Value (Indexed)</option>
+          <option value="flags">6. Arithmetic &amp; Flag Explorer</option>
+        </select>
+
+        <button id="btnOpenAbout" title="About Open8086 &amp; Developer Details"
+          class="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-gradient-to-r from-indigo-600/25 to-cyan-600/25 hover:from-indigo-600/40 hover:to-cyan-600/40 text-cyan-200 border border-cyan-500/35 transition flex items-center gap-1.5 cursor-pointer">
+          <svg class="w-3.5 h-3.5 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+          </svg>
+          <span>Developer</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Execution Control Bar -->
+    <div class="bg-slate-900/60 border-t border-slate-800/80">
+      <div class="max-w-[1600px] mx-auto px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+
+        <!-- Primary Debugger Controls -->
+        <div class="flex items-center gap-2 flex-wrap">
+          <button id="btnEmulate"
+            class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-600/25 transition flex items-center gap-1.5 cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+            <span id="btnEmulateLabel">Emulate</span>
+          </button>
+
+          <div class="h-5 w-px bg-slate-700 mx-0.5 hidden sm:block"></div>
+
+          <button id="btnRun" disabled
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-white transition flex items-center gap-1.5 cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M8 5v14l11-7z" />
+            </svg>
+            <span id="btnRunLabel">Run</span>
+          </button>
+
+          <button id="btnStep" disabled
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 hover:bg-amber-400 disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 transition flex items-center gap-1.5 cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 5l7 7-7 7M5 5l7 7-7 7" />
+            </svg>
+            Single Step
+          </button>
+
+          <button id="btnStepBack" disabled
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-slate-200 border border-slate-700 transition flex items-center gap-1.5 cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
+            </svg>
+            Step Back
+          </button>
+
+          <button id="btnReset" disabled
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600/20 hover:bg-rose-600/35 disabled:opacity-40 disabled:cursor-not-allowed text-rose-300 border border-rose-500/30 transition flex items-center gap-1.5 cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            Reset
+          </button>
+        </div>
+
+        <!-- Speed & CPU Status -->
+        <div class="flex items-center gap-3 flex-wrap">
+          <div class="flex items-center gap-1.5">
+            <label for="speedSelect" class="text-[11px] text-slate-400">Run Speed:</label>
+            <select id="speedSelect"
+              class="bg-slate-800 border border-slate-700 rounded-md px-2 py-1 text-xs text-slate-200 focus:outline-none">
+              <option value="0">Instant</option>
+              <option value="40" selected>Fast (40ms)</option>
+              <option value="200">Medium (200ms)</option>
+              <option value="550">Slow (550ms)</option>
+            </select>
+          </div>
+
+          <div class="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1">
+            <span id="statusDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+            <span id="statusText" class="text-xs font-mono text-slate-300">EDIT MODE</span>
+            <span class="text-[11px] text-slate-500 font-mono border-l border-slate-800 pl-2">Steps: <strong
+                id="stepCounter" class="text-slate-300">0</strong></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN WORKSPACE ==================== -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto p-3 sm:p-4 pb-2 grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+    <!-- ===== LEFT PANEL: CODE EDITOR / DEBUGGER (5 cols) ===== -->
+    <section
+      class="lg:col-span-5 flex flex-col bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl min-h-[460px] lg:h-[calc(100vh-176px)]">
+      <div class="px-3.5 py-2.5 bg-slate-900 border-b border-slate-800 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-300" id="editorPanelTitle">Assembly
+            Editor</span>
+          <span id="modeBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 font-mono">8086
+            ASM</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <div
+            class="flex items-center bg-slate-950 border border-slate-800 rounded-md overflow-hidden text-[11px] font-mono"
+            title="Editor Font Size (Ctrl + / -)">
+            <button id="btnFontDec"
+              class="px-1.5 py-0.5 text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer">A-</button>
+            <span id="fontSizeLabel" class="px-1.5 text-slate-400 select-none">13px</span>
+            <button id="btnFontInc"
+              class="px-1.5 py-0.5 text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer">A+</button>
+          </div>
+          <span class="text-[11px] text-slate-500 hidden xl:inline" id="editorHint">Click Emulate to assemble &amp;
+            step</span>
+          <button id="btnBackToEdit"
+            class="hidden px-2.5 py-1 rounded-md text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-indigo-300 border border-slate-700 transition cursor-pointer">
+            Edit Code
+          </button>
+        </div>
+      </div>
+
+      <!-- EDIT MODE: Line Numbers + Syntax Highlighted Overlay + Textarea -->
+      <div id="editorContainer" class="flex-1 flex flex-col overflow-hidden relative bg-slate-950">
+        <div class="flex-1 flex overflow-hidden relative">
+          <div id="lineNumbers"
+            class="w-12 py-3 pr-2.5 text-right font-mono text-[13px] leading-6 text-slate-600 bg-slate-900/60 border-r border-slate-800/80 select-none overflow-hidden shrink-0">
+            1
+          </div>
+          <div class="flex-1 relative overflow-hidden">
+            <!-- Active Line Highlight Bar -->
+            <div id="activeLineHighlight" aria-hidden="true"
+              class="pointer-events-none absolute left-0 right-0 bg-indigo-500/10 border-y border-indigo-500/20"
+              style="top: 0px; height: 24px; transform: translateY(12px);"></div>
+            <!-- Syntax Highlight Layer (Behind Textarea) -->
+            <pre id="codeHighlight" aria-hidden="true"
+              class="editor-layer absolute inset-0 m-0 p-3 pointer-events-none overflow-hidden text-slate-100"></pre>
+            <!-- Interactive Transparent Textarea (On Top) -->
+            <textarea id="codeEditor" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"
+              class="editor-layer relative z-10 w-full h-full p-3 resize-none focus:outline-none overflow-auto"
+              placeholder="; Write your 8086 Assembly code here..."></textarea>
+          </div>
+        </div>
+        <!-- Editor Footer Status Bar -->
+        <div
+          class="px-3 py-1 bg-slate-900/90 border-t border-slate-800/80 flex items-center justify-between text-[11px] font-mono text-slate-400 select-none gap-2">
+          <span id="cursorPos">Ln 1, Col 1</span>
+          <div class="flex items-center gap-3">
+            <span id="saveStateLabel" class="text-amber-400">Unsaved</span>
+            <span class="hidden sm:inline text-slate-500"
+              title="Ctrl+S: Save | Ctrl+/: Comment | Ctrl+D: Duplicate">Ctrl+S Save &nbsp;|&nbsp; Ctrl+/ Comment
+              &nbsp;|&nbsp; Ctrl+D Dup</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- DEBUG MODE: Interactive Line-by-Line Execution View -->
+      <div id="debuggerContainer"
+        class="hidden flex-1 overflow-auto bg-slate-950 font-mono text-xs sm:text-[13px] py-2">
+        <!-- Populated dynamically when Emulate is pressed -->
+      </div>
+
+      <!-- Assembler Error Banner -->
+      <div id="errorBanner"
+        class="hidden px-3.5 py-2.5 bg-rose-950/90 border-t border-rose-500/40 text-rose-200 text-xs font-mono max-h-28 overflow-auto">
+      </div>
+    </section>
+
+    <!-- ===== MIDDLE PANEL: REGISTERS & FLAGS (3 cols) ===== -->
+    <section class="lg:col-span-3 flex flex-col gap-3 lg:h-[calc(100vh-176px)] overflow-y-auto pr-0.5">
+
+      <!-- General Purpose Registers (H / L split) -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 shadow-lg">
+        <div class="flex items-center justify-between mb-2.5">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300">General Registers</h2>
+          <div class="flex bg-slate-950 rounded-lg p-0.5 border border-slate-800 text-[10px] font-mono">
+            <button data-radix="hex"
+              class="radix-btn px-2 py-0.5 rounded-md bg-indigo-600 text-white cursor-pointer">HEX</button>
+            <button data-radix="dec"
+              class="radix-btn px-2 py-0.5 rounded-md text-slate-400 hover:text-white cursor-pointer">DEC</button>
+            <button data-radix="bin"
+              class="radix-btn px-2 py-0.5 rounded-md text-slate-400 hover:text-white cursor-pointer">BIN</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-2" id="gpRegistersGrid">
+          <!-- AX, BX, CX, DX rendered via JS -->
+        </div>
+      </div>
+
+      <!-- Segment, Pointer & Index Registers -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 shadow-lg">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2.5">Segment &amp; Pointer Registers
+        </h2>
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 gap-2" id="segPtrRegistersGrid">
+          <!-- CS, DS, SS, ES, IP, SP, BP, SI, DI rendered via JS -->
+        </div>
+      </div>
+
+      <!-- All 9 Flags Register -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 shadow-lg">
+        <div class="flex items-center justify-between mb-2.5">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300">Flags Register (16-bit)</h2>
+          <span id="flagsHexBadge"
+            class="text-[11px] font-mono text-cyan-400 bg-slate-950 px-2 py-0.5 rounded border border-slate-800">0200h</span>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5" id="flagsGrid">
+          <!-- CF, PF, AF, ZF, SF, TF, IF, DF, OF rendered via JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== RIGHT PANEL: CONSOLE + MEMORY / STACK / VARS (4 cols) ===== -->
+    <section class="lg:col-span-4 flex flex-col gap-3 lg:h-[calc(100vh-176px)]">
+
+      <!-- Virtual Console (DOS Screen) -->
+      <div
+        class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-lg flex flex-col h-56 shrink-0">
+        <div class="px-3.5 py-2 bg-slate-900 border-b border-slate-800 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300">Virtual Screen (INT 21h / 10h)
+            </h2>
+          </div>
+          <button id="btnClearConsole"
+            class="text-[11px] text-slate-400 hover:text-white px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 transition cursor-pointer">
+            Clear
+          </button>
+        </div>
+
+        <div id="consoleOutput"
+          class="flex-1 p-3 bg-black font-mono text-xs sm:text-[13px] text-emerald-400 overflow-auto whitespace-pre-wrap break-all leading-relaxed">
+        </div>
+
+        <!-- Interactive Input Bar (Activates automatically when INT 21h waits for keyboard input) -->
+        <div id="consoleInputBar"
+          class="hidden px-3 py-2 bg-amber-950/60 border-t border-amber-500/40 flex items-center gap-2">
+          <span class="text-[11px] font-mono text-amber-300 shrink-0" id="consoleInputPrompt">INPUT &gt;</span>
+          <input id="consoleInputField" type="text" placeholder="Type character or text &amp; press Enter..."
+            class="flex-1 bg-slate-950 border border-amber-500/50 rounded-md px-2.5 py-1 text-xs font-mono text-white focus:outline-none" />
+          <button id="btnSendInput"
+            class="px-3 py-1 rounded-md text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 transition cursor-pointer">
+            Send
+          </button>
+        </div>
+      </div>
+
+      <!-- Inspector Tabs: Variables | Memory | Stack | Trace Log -->
+      <div
+        class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-lg flex-1 flex flex-col min-h-[240px]">
+        <div class="flex border-b border-slate-800 bg-slate-900/90 text-xs font-medium">
+          <button data-tab="vars"
+            class="inspector-tab flex-1 py-2.5 text-center border-b-2 border-indigo-500 text-indigo-400 bg-slate-800/40 cursor-pointer">Variables</button>
+          <button data-tab="memory"
+            class="inspector-tab flex-1 py-2.5 text-center border-b-2 border-transparent text-slate-400 hover:text-slate-200 cursor-pointer">Memory</button>
+          <button data-tab="stack"
+            class="inspector-tab flex-1 py-2.5 text-center border-b-2 border-transparent text-slate-400 hover:text-slate-200 cursor-pointer">Stack</button>
+          <button data-tab="log"
+            class="inspector-tab flex-1 py-2.5 text-center border-b-2 border-transparent text-slate-400 hover:text-slate-200 cursor-pointer">Log</button>
+        </div>
+
+        <!-- TAB 1: VARIABLES -->
+        <div id="tab-vars" class="inspector-pane flex-1 overflow-auto p-3">
+          <div id="varsList" class="text-xs font-mono text-slate-400">
+            Assemble a program with <span class="text-indigo-400">.DATA</span> variables to inspect them here.
+          </div>
+        </div>
+
+        <!-- TAB 2: MEMORY HEX DUMP -->
+        <div id="tab-memory" class="inspector-pane hidden flex-1 flex flex-col overflow-hidden">
+          <div class="p-2 bg-slate-950/60 border-b border-slate-800 flex items-center gap-1.5 flex-wrap">
+            <span class="text-[11px] text-slate-400 font-mono">Addr:</span>
+            <input id="memSegInput" type="text" value="0700" maxlength="4"
+              class="w-14 bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-xs font-mono text-cyan-300 text-center uppercase focus:outline-none" />
+            <span class="text-slate-500 font-mono">:</span>
+            <input id="memOffInput" type="text" value="0000" maxlength="4"
+              class="w-14 bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-xs font-mono text-cyan-300 text-center uppercase focus:outline-none" />
+            <button id="btnMemGo"
+              class="px-2 py-0.5 rounded bg-indigo-600 hover:bg-indigo-500 text-[11px] font-semibold text-white cursor-pointer">Go</button>
+            <button id="btnMemDS"
+              class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] font-mono text-slate-300 cursor-pointer">DS:0</button>
+            <button id="btnMemSS"
+              class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] font-mono text-slate-300 cursor-pointer">SS:SP</button>
+          </div>
+          <div id="memoryDump"
+            class="flex-1 overflow-auto p-2.5 font-mono text-[11px] leading-5 bg-slate-950 text-slate-300">
+          </div>
+        </div>
+
+        <!-- TAB 3: STACK VIEWER -->
+        <div id="tab-stack" class="inspector-pane hidden flex-1 overflow-auto p-3 font-mono text-xs">
+          <div id="stackList" class="space-y-1 text-slate-400">
+            Stack is empty (SP = FFFEh).
+          </div>
+        </div>
+
+        <!-- TAB 4: EXECUTION LOG -->
+        <div id="tab-log"
+          class="inspector-pane hidden flex-1 overflow-auto p-2.5 font-mono text-[11px] bg-slate-950 space-y-1">
+          <div class="text-slate-500">Execution trace will appear here...</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== SLEEK DEVELOPER FOOTER BAR ==================== -->
+  <footer class="bg-slate-900/90 border-t border-slate-800/90 px-3 sm:px-4 py-1.5 text-[11px] text-slate-400">
+    <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2 flex-wrap">
+        <span class="text-slate-300 font-medium">Developed by <strong class="text-cyan-300 font-semibold">Golap
+            Saroar</strong></span>
+        <span class="text-slate-600">•</span>
+        <span class="text-indigo-300 font-medium">Dept. of CSE, RUET (CSE '24 Series)</span>
+        <span class="hidden md:inline text-slate-600">—</span>
+        <span class="hidden md:inline text-slate-400">A Free EMU8086 Alternative for Classmates &amp; Future
+          Juniors</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <a href="https://www.linkedin.com/in/golap-saroar-a52031355" target="_blank" rel="noopener noreferrer"
+          class="hover:text-cyan-300 transition flex items-center gap-1">
+          <span>LinkedIn</span>
+        </a>
+        <span class="text-slate-700">|</span>
+        <a href="https://www.facebook.com/golap.saroar.9" target="_blank" rel="noopener noreferrer"
+          class="hover:text-indigo-300 transition flex items-center gap-1">
+          <span>Facebook</span>
+        </a>
+        <span class="text-slate-700">|</span>
+        <a href="mailto:golapsaroar6@gmail.com" class="hover:text-emerald-300 transition flex items-center gap-1">
+          <span>golapsaroar6@gmail.com</span>
+        </a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== DEVELOPER & PROJECT ABOUT MODAL ==================== -->
+  <div id="aboutModal"
+    class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700/90 rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl">
+      <!-- Top Gradient Banner -->
+      <div
+        class="bg-gradient-to-r from-indigo-950 via-slate-900 to-cyan-950 border-b border-slate-800 px-5 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div
+            class="w-11 h-11 rounded-xl bg-slate-950 border border-cyan-500/40 flex items-center justify-center font-mono font-bold text-cyan-300 text-sm shadow-inner">
+            8086
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h3 class="text-base font-bold text-white">Open8086 IDE</h3>
+              <span
+                class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">100%
+                Free &amp; Open</span>
+            </div>
+            <p class="text-xs text-cyan-300/90 font-medium mt-0.5">A Free EMU8086 Alternative for Classmates &amp;
+              Future Juniors</p>
+          </div>
+        </div>
+        <button id="btnCloseAbout" type="button" title="Close"
+          class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-5 space-y-4">
+        <div class="rounded-xl bg-slate-950/90 border border-indigo-500/25 p-4">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <span class="text-[10px] font-semibold uppercase tracking-wider text-indigo-400">Architect &amp;
+                Developer</span>
+              <h4 class="text-lg font-bold text-white mt-0.5">Golap Saroar</h4>
+              <p class="text-xs font-medium text-cyan-300 mt-0.5">
+                CSE '24 Series • Department of Computer Science &amp; Engineering
+              </p>
+              <p class="text-xs text-slate-400 mt-0.5">
+                Rajshahi University of Engineering &amp; Technology (RUET)
+              </p>
+            </div>
+            <span
+              class="px-2.5 py-1 rounded-lg bg-indigo-500/15 border border-indigo-500/30 font-mono text-[11px] font-bold text-indigo-300 shrink-0">
+              RUET CSE '24
+            </span>
+          </div>
+
+          <p class="text-xs text-slate-300 leading-relaxed mt-3 pt-3 border-t border-slate-800/80">
+            Built as a modern, zero-cost alternative to paid <span class="text-white font-medium">EMU8086</span> so
+            classmates and future juniors of <span class="text-cyan-300 font-medium">RUET CSE</span> can write,
+            assemble, debug, and visualize 8086 microprocessor programs without trial limits or installation hassles.
+          </p>
+        </div>
+
+        <!-- Connect & Contact Links -->
+        <div>
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block mb-2">Connect &amp;
+            Feedback</span>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <a href="https://www.linkedin.com/in/golap-saroar-a52031355" target="_blank" rel="noopener noreferrer"
+              class="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-slate-950 hover:bg-sky-950/40 border border-slate-800 hover:border-sky-500/40 text-xs text-slate-200 transition">
+              <svg class="w-4 h-4 text-sky-400 shrink-0" fill="currentColor" viewBox="0 0 24 24">
+                <path
+                  d="M19 3A2 2 0 0 1 21 5V19A2 2 0 0 1 19 21H5A2 2 0 0 1 3 19V5A2 2 0 0 1 5 3H19M18.5 18.5V13.2A3.26 3.26 0 0 0 15.24 9.94C14.39 9.94 13.4 10.46 12.92 11.24V10.13H10.13V18.5H12.92V13.57C12.92 12.8 13.54 12.17 14.31 12.17A1.4 1.4 0 0 1 15.71 13.57V18.5H18.5M6.88 8.56A1.68 1.68 0 0 0 8.56 6.88C8.56 5.95 7.81 5.19 6.88 5.19A1.69 1.69 0 0 0 5.19 6.88C5.19 7.81 5.95 8.56 6.88 8.56M8.27 18.5V10.13H5.5V18.5H8.27Z" />
+              </svg>
+              <div class="min-w-0">
+                <div class="font-semibold text-white">LinkedIn</div>
+                <div class="text-[10px] text-slate-400 truncate">golap-saroar-a52031355</div>
+              </div>
+            </a>
+
+            <a href="https://www.facebook.com/golap.saroar.9" target="_blank" rel="noopener noreferrer"
+              class="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-slate-950 hover:bg-indigo-950/40 border border-slate-800 hover:border-indigo-500/40 text-xs text-slate-200 transition">
+              <svg class="w-4 h-4 text-indigo-400 shrink-0" fill="currentColor" viewBox="0 0 24 24">
+                <path
+                  d="M12 2.04C6.5 2.04 2 6.53 2 12.06C2 17.06 5.66 21.21 10.44 21.96V14.96H7.9V12.06H10.44V9.85C10.44 7.34 11.93 5.96 14.22 5.96C15.31 5.96 16.45 6.15 16.45 6.15V8.62H15.19C13.95 8.62 13.56 9.39 13.56 10.18V12.06H16.34L15.89 14.96H13.56V21.96A10 10 0 0 0 22 12.06C22 6.53 17.5 2.04 12 2.04Z" />
+              </svg>
+              <div class="min-w-0">
+                <div class="font-semibold text-white">Facebook</div>
+                <div class="text-[10px] text-slate-400 truncate">golap.saroar.9</div>
+              </div>
+            </a>
+          </div>
+
+          <div
+            class="mt-2 flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs">
+            <a href="mailto:golapsaroar6@gmail.com"
+              class="flex items-center gap-2 text-slate-200 hover:text-emerald-300 transition min-w-0">
+              <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2"
+                viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+              </svg>
+              <span class="font-mono text-xs truncate">golapsaroar6@gmail.com</span>
+            </a>
+            <button id="btnCopyEmail" type="button"
+              class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 transition shrink-0 cursor-pointer">
+              Copy Email
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Unsaved Changes Confirmation Modal -->
+  <div id="confirmModal"
+    class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-5 shadow-2xl">
+      <h3 class="text-sm font-bold text-white mb-1.5">Unsaved Changes</h3>
+      <p class="text-xs text-slate-300 leading-relaxed mb-4">
+        Your current file has unsaved changes. Do you want to discard them and continue?
+      </p>
+      <div class="flex items-center justify-end gap-2">
+        <button id="btnModalCancel"
+          class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
+          Cancel
+        </button>
+        <button id="btnModalConfirm"
+          class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white transition cursor-pointer">
+          Discard &amp; Continue
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ==================== MODULAR SCRIPTS (LOAD ORDER MATTERS) ==================== -->
+  <script defer src="js/core/constants.js"></script>
+  <script defer src="js/core/examples.js"></script>
+  <script defer src="js/engine/assembler.js"></script>
+  <script defer src="js/engine/cpu.js"></script>
+  <script defer src="js/ui/editor.js"></script>
+  <script defer src="js/ui/app.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,77 @@
+/* =====================================================================
+   Open8086 — Custom IDE Styles & 8086 Syntax Highlighting Theme
+   ===================================================================== */
+
+:root {
+  --editor-font-size: 13px;
+  --editor-line-height: 24px;
+}
+
+/* Custom scrollbar for sleek IDE feel */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: #0f172a; }
+::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+/* Highlight animation when a register or flag changes */
+@keyframes regFlash {
+  0% { background-color: rgba(245, 158, 11, 0.45); border-color: rgba(245, 158, 11, 0.9); }
+  100% { background-color: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.65); }
+}
+.reg-changed {
+  animation: regFlash 0.45s ease-out forwards;
+}
+
+/* Blinking cursor for virtual DOS console */
+@keyframes blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+.console-cursor {
+  display: inline-block;
+  width: 8px;
+  height: 15px;
+  background-color: #34d399;
+  vertical-align: middle;
+  animation: blink 1s infinite;
+}
+
+/* ===== 8086 Syntax Highlighting & Editor Overlay ===== */
+.editor-layer {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: var(--editor-font-size);
+  line-height: var(--editor-line-height);
+  tab-size: 4;
+  white-space: pre;
+  word-wrap: normal;
+  overflow-wrap: normal;
+}
+
+#lineNumbers {
+  font-size: var(--editor-font-size);
+  line-height: var(--editor-line-height);
+}
+
+#debuggerContainer {
+  font-size: var(--editor-font-size);
+}
+
+#codeEditor {
+  color: transparent;
+  caret-color: #38bdf8;
+  background: transparent;
+}
+#codeEditor::selection {
+  background: rgba(99, 102, 241, 0.35);
+  color: transparent;
+}
+
+/* Syntax Token Colors (Tokyo Night / One Dark inspired) */
+.tok-comment   { color: #64748b; font-style: italic; }
+.tok-string    { color: #34d399; }
+.tok-directive { color: #c084fc; font-weight: 600; }
+.tok-mnemonic  { color: #38bdf8; font-weight: 600; }
+.tok-register  { color: #fbbf24; font-weight: 500; }
+.tok-number    { color: #fb923c; }
+.tok-label     { color: #2dd4bf; font-weight: 600; }
+.tok-punct     { color: #94a3b8; }
