@@ -3,6 +3,8 @@
 **Developed by Golap Saroar • Dept. of CSE, RUET (CSE '24 Series)**  
 *A Free EMU8086 Alternative for Classmates & Future Juniors*
 
+🌐 Live Demo – Try Open8086: https://golapsaroar.github.io/open-emu-8086/
+
 ---
 
 ## About the Project
